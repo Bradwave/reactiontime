@@ -1,0 +1,31 @@
+/* What brings this app closer to the others of bradwave.github.io. Without this file it goes back to its first look */
+
+@font-face {
+    font-family: "Space Mono";
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/SpaceMono-Regular.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Space Mono";
+    font-weight: 700;
+    font-display: swap;
+    src: url("fonts/SpaceMono-Bold.woff2") format("woff2");
+}
+
+:root {
+    --accent: #B01A00;
+}
+
+body,
+#page-container {
+    font-family: "Space Mono", monospace;
+}
+
+/* On a phone the sentence has to fit */
+@media (max-width: 560px) {
+    #text-container {
+        font-size: 3.1vw;
+    }
+}
