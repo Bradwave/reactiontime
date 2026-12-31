@@ -1,0 +1,192 @@
+/* The results (js/src/results.js): hidden until they are asked for */
+
+:root {
+    --average: #d82000;
+    --median: #1470d0;
+    --line: #1a1a1a26;
+}
+
+:root[data-theme="dark"] {
+    --average: #f04a2a;
+    --median: #3d8fe8;
+    --line: #f2f2f22e;
+}
+
+#results-toggle[aria-pressed="true"] {
+    color: var(--average);
+}
+
+#results {
+    position: fixed;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    box-sizing: border-box;
+    width: 380px;
+    padding: 60px 20px 20px;
+    overflow-y: auto;
+    touch-action: pan-y;
+    background: var(--background);
+    border-left: 1px solid var(--line);
+    font-size: 13px;
+    scrollbar-color: var(--line) transparent;
+}
+
+#results[hidden] {
+    display: none;
+}
+
+#results * {
+    touch-action: pan-y;
+}
+
+/* The test keeps the rest of the window */
+.with-results #page-container {
+    box-sizing: border-box;
+    padding-right: 380px;
+}
+
+#results button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    #results button:hover {
+        color: var(--average);
+    }
+}
+
+/* The numbers. The first four are also the switches of their marks in the plots */
+#numbers {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    margin: 0;
+}
+
+#numbers > * {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 26px;
+    text-align: left;
+}
+
+#numbers output {
+    justify-content: flex-end;
+    font-weight: 700;
+}
+
+#numbers .key {
+    width: 18px;
+    height: 12px;
+    box-sizing: border-box;
+}
+
+.key.average { background: linear-gradient(var(--average), var(--average)) center / 100% 2px no-repeat; }
+.key.median { background: repeating-linear-gradient(90deg, var(--median) 0 4px, transparent 4px 7px) center / 100% 2px no-repeat; }
+.key.sd { background: color-mix(in srgb, var(--average) 22%, transparent); }
+.key.semi { border: 1px dashed var(--hidden); }
+
+#results button[aria-pressed="false"] {
+    color: var(--hidden);
+}
+
+#results button[aria-pressed="false"] .key {
+    opacity: 0.25;
+}
+
+#results h2 {
+    display: flex;
+    justify-content: space-between;
+    margin: 18px 0 4px;
+    font: inherit;
+    color: var(--hidden);
+}
+
+#results h2 button {
+    width: 28px;
+    height: 24px;
+    margin: -4px 0;
+}
+
+#results svg {
+    display: block;
+    width: 100%;
+    height: 150px;
+    fill: none;
+}
+
+#results svg text {
+    fill: var(--hidden);
+    font-size: 11px;
+}
+
+#results .axis { stroke: var(--hidden); }
+#results .bar { fill: var(--secondary); }
+#results .path { stroke: var(--secondary); stroke-width: 1; opacity: 0.45; }
+#results .point { fill: var(--secondary); stroke: var(--background); stroke-width: 2; paint-order: stroke; cursor: pointer; }
+#results .point .hold { fill: transparent; stroke: none; }
+#results .point:hover { fill: var(--average); }
+#results .point.out { fill: var(--background); stroke: var(--hidden); stroke-width: 1; }
+#results line.average { stroke: var(--average); stroke-width: 2; }
+#results line.median { stroke: var(--median); stroke-width: 2; stroke-dasharray: 5 4; }
+#results rect.sd { fill: var(--average); opacity: 0.16; }
+#results rect.semi { stroke: var(--hidden); stroke-dasharray: 4 3; }
+
+#list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+}
+
+#list button {
+    min-height: 26px;
+}
+
+#list .out {
+    color: var(--hidden);
+    text-decoration: line-through;
+}
+
+#results-end {
+    display: flex;
+    gap: 20px;
+    margin-top: 16px;
+}
+
+#results-end button {
+    min-height: 32px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+#results.empty :is(h2, svg, #list, #results-end) {
+    display: none;
+}
+
+@media (max-width: 760px) {
+    #results {
+        top: auto;
+        left: 0;
+        width: auto;
+        height: 58%;
+        padding-top: 16px;
+        border-left: 0;
+        border-top: 1px solid var(--line);
+    }
+
+    .with-results #page-container {
+        height: 42%;
+        padding: 0;
+    }
+
+    #numbers > * {
+        height: 30px;
+    }
+}

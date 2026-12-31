@@ -12,13 +12,15 @@ let reactionTime;
 
 let testRunning = false;
 
-document.onclick = () => {
+// When the finger or the mouse goes down, not when it is lifted
+document.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button || e.target.closest("button, #results")) return;
     toggleReactionTest();
 }
 
 document.onkeydown = (e) => {
     // The buttons in the corner have their own use of the space bar
-    if (e.target.closest("button")) return;
+    if (e.repeat || e.target.closest("button")) return;
 
     switch (e.code) {
         case "Space":
@@ -37,6 +39,7 @@ function toggleReactionTest() {
 
             reactionTimeText.innerHTML = "reaction time: " + reactionTime / 1000 + " s";
             testRunning = false;
+            saveResult(reactionTime);
         } else {
             clearTimeout(randomWaitTimeout);
 
