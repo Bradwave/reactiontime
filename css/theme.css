@@ -1,0 +1,47 @@
+/* Dark theme, and the two buttons in the corner (js/src/theme.js) */
+
+:root {
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --background: #0c0c0c;
+    --hidden: #a0a0a0;
+    --primary: #f2f2f2;
+    --secondary: #e2e2e2;
+}
+
+#result-background {
+    background-color: var(--background);
+}
+
+#view-buttons {
+    position: fixed;
+    z-index: 2;
+    top: 10px;
+    right: 10px;
+    display: flex;
+    gap: 4px;
+}
+
+#view-buttons button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+#view-buttons button[hidden] {
+    display: none;
+}
+
+/* Safari does not center it when it is out of the flow */
+#text-container {
+    position: relative;
+}

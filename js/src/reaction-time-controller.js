@@ -17,6 +17,9 @@ document.onclick = () => {
 }
 
 document.onkeydown = (e) => {
+    // The buttons in the corner have their own use of the space bar
+    if (e.target.closest("button")) return;
+
     switch (e.code) {
         case "Space":
             toggleReactionTest();
@@ -30,7 +33,7 @@ function toggleReactionTest() {
             reactionTime = Date.now() - startTime;
 
             pageContainer.style.transition = "all .05s";
-            pageContainer.style.backgroundColor = "#ffffff";
+            pageContainer.style.backgroundColor = "var(--background)";
 
             reactionTimeText.innerHTML = "reaction time: " + reactionTime / 1000 + " s";
             testRunning = false;
