@@ -1,12 +1,13 @@
-// The results, kept in this browser: numbers for data analysis, a histogram and a graph over time.
+// The results, kept in this browser: numbers for data analysis, a histogram over a line of numbers, a graph over time.
 // Hidden until the button in the corner is pressed.
 {
     const KEY = 'reactiontime-results';
     const $ = id => document.getElementById(id);
     const panel = $('results'), toggle = $('results-toggle');
-    let data = []; // { t: seconds, at: when, out: left out of the analysis }
+    let data = []; // { t: seconds, at: when, on: 'press' or 'release', out: hidden, it does not count }
     let bins = 0;  // 0: as many as the square root of the results
     const shown = { average: true, median: true, semi: false, sd: true };
+    const places = new Map(); // where the results are in each plot: { i, x, y }
 
     try { data = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { /* nothing saved */ }
 
@@ -23,7 +24,7 @@
         const average = values.reduce((a, b) => a + b, 0) / n, min = sorted[0], max = sorted[n - 1];
         const sd = n > 1 ? Math.sqrt(values.reduce((a, t) => a + (t - average) ** 2, 0) / (n - 1)) : NaN;
         return {
-            n, min, max, average, sd,
+            n, min, max, average, sd, count: n, fast: min, slow: max,
             median: n % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2,
             semi: (max - min) / 2,
             error: sd / Math.sqrt(n)
@@ -39,6 +40,12 @@
         for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v);
         if (text !== undefined) node.textContent = text;
         return node;
+    };
+
+    const icon = name => {
+        const svg = el('svg', { class: 'ic', 'aria-hidden': true });
+        svg.append(el('use', { href: '#i-' + name }));
+        return svg;
     };
 
     // Round numbers for an axis, about as many as asked
@@ -69,9 +76,12 @@
         };
     }
 
-    function histogram(svg, s, values) {
-        const { width: w, height: h } = svg.getBoundingClientRect(), box = { left: 26, right: w - 8, top: 8, bottom: h - 20 };
+    // The histogram and, right below with the same scale, every result on a line
+    function histogram(svg, line, s, values) {
+        const { width: w, height: h } = svg.getBoundingClientRect(), box = { left: 22, right: w - 8, top: 6, bottom: h };
         svg.replaceChildren();
+        line.replaceChildren();
+        places.set(line, []);
         const count = bins || Math.max(1, Math.round(Math.sqrt(s.n)));
         $('bins').textContent = s.n ? count : '–';
         if (!s.n) return;
@@ -85,20 +95,34 @@
         const over = marks(svg, s, x, box, true);
         inside.forEach((n, i) => {
             if (!n) return;
-            const a = x(start + i * width), bar = el('rect', { class: 'bar', x: a + 0.5, width: Math.max(1, x(start + (i + 1) * width) - a - 1), y: y(n), height: box.bottom - y(n) });
-            bar.append(el('title', {}, `${seconds(start + i * width)} – ${seconds(start + (i + 1) * width)}: ${n}`));
-            svg.append(bar);
+            const a = x(start + i * width), name = `${(start + i * width).toFixed(3)} – ${seconds(start + (i + 1) * width)}: ${n}`;
+            svg.append(el('rect', { class: 'bar', 'data-name': name, x: a + 0.5, width: Math.max(1, x(start + (i + 1) * width) - a - 1), y: y(n), height: box.bottom - y(n) }));
         });
         over();
-        svg.append(el('path', { class: 'axis', d: `M${box.left} ${box.bottom}H${box.right}` }));
-        const across = ticks(from, to, w / 70);
-        for (const t of across.list) svg.append(el('text', { x: x(t), y: h - 5, 'text-anchor': 'middle' }, t.toFixed(across.digits)));
         for (const n of ticks(0, top, Math.min(3, top)).list) if (n && Number.isInteger(n)) svg.append(el('text', { x: box.left - 6, y: y(n) + 4, 'text-anchor': 'end' }, n));
+
+        // The line
+        const level = 14, across = ticks(from, to, w / 70);
+        marks(line, { ...s, n: 1 }, x, { top: 0, bottom: level }, true)();
+        line.append(el('path', { class: 'axis', d: `M${box.left} ${level}H${box.right}` + across.list.map(t => `M${x(t)} ${level}v9`).join('') }));
+        for (const t of across.list) line.append(el('text', { x: x(t), y: level + 21, 'text-anchor': 'middle' }, t.toFixed(across.digits)));
+        points(line, data.map((d, i) => ({ i, x: Math.min(box.right, Math.max(box.left, x(d.t))), y: level, beyond: x(d.t) > box.right ? 1 : x(d.t) < box.left ? -1 : 0 })));
+    }
+
+    // The hidden ones are empty. One beyond the end of the line is an arrow
+    function points(svg, list) {
+        places.set(svg, list);
+        const r = data.length > 60 ? 2.5 : 4;
+        for (const { i, x, y, beyond } of [...list].sort((a, b) => !!data[b.i].out - !!data[a.i].out)) {
+            const attributes = { class: data[i].out ? 'point out' : 'point', 'data-at': i };
+            svg.append(beyond ? el('path', { ...attributes, d: `M${x - 3 * beyond} ${y - 4.5}L${x + 4 * beyond} ${y}L${x - 3 * beyond} ${y + 4.5}Z` }) : el('circle', { ...attributes, cx: x, cy: y, r }));
+        }
     }
 
     function graph(svg, s) {
         const { width: w, height: h } = svg.getBoundingClientRect(), box = { left: 38, right: w - 8, top: 8, bottom: h - 20 };
         svg.replaceChildren();
+        places.set(svg, []);
         if (!data.length) return;
         const all = data.map(d => d.t), low = Math.min(...all), high = Math.max(...all), room = (high - low) * 0.12 || 0.02;
         const from = low - room, to = high + room, gap = data.length > 1 ? (box.right - box.left - 16) / (data.length - 1) : 0;
@@ -111,12 +135,7 @@
         for (const t of up.list) svg.append(el('text', { x: box.left - 5, y: y(t) + 4, 'text-anchor': 'end' }, t.toFixed(Math.max(1, up.digits))));
         const along = ticks(1, Math.max(2, data.length), Math.min(data.length, w / 60));
         for (const n of along.list) if (Number.isInteger(n) && n <= data.length) svg.append(el('text', { x: x(n - 1), y: h - 5, 'text-anchor': 'middle' }, n));
-        data.forEach((d, i) => {
-            const point = el('g', { class: d.out ? 'point out' : 'point', 'data-i': i });
-            point.append(el('circle', { cx: x(i), cy: y(d.t), r: 11, class: 'hold' }), el('circle', { cx: x(i), cy: y(d.t), r: data.length > 60 ? 2.5 : 4 }));
-            point.append(el('title', {}, `${i + 1}: ${seconds(d.t)}${d.out ? ' (left out)' : ''}`));
-            svg.append(point);
-        });
+        points(svg, data.map((d, i) => ({ i, x: x(i), y: y(d.t) })));
     }
 
     /* ---- Panel ---- */
@@ -124,16 +143,20 @@
     function draw() {
         if (panel.hidden) return;
         const values = data.filter(d => !d.out).map(d => d.t), s = analyse(values);
-        $('count').textContent = s.n + (s.n < data.length ? ` of ${data.length}` : '');
-        for (const name of ['average', 'median', 'semi', 'sd', 'error', 'min', 'max']) $('n-' + name).textContent = seconds(s.n ? s[name] : NaN);
+        for (const name of ['average', 'median', 'semi', 'sd', 'error', 'fast', 'slow']) $('n-' + name).textContent = seconds(s.n ? s[name] : NaN);
+        $('n-count').textContent = s.n + (s.n < data.length ? ` of ${data.length}` : '');
         for (const button of panel.querySelectorAll('[data-mark]')) button.setAttribute('aria-pressed', shown[button.dataset.mark]);
-        histogram($('histogram'), s, values);
+        for (const button of panel.querySelectorAll('[data-when]')) button.setAttribute('aria-pressed', button.dataset.when === takesTimeOn());
+        $('show-all').hidden = s.n === data.length;
+        $('hidden-count').textContent = data.length - s.n;
+        histogram($('histogram'), $('line'), s, values);
         graph($('graph'), s);
         $('list').replaceChildren(...data.map((d, i) => {
             const button = document.createElement('button');
-            button.dataset.i = i;
-            button.textContent = d.t.toFixed(3);
-            button.title = d.out ? 'Count it again' : 'Leave it out';
+            button.dataset.i = button.dataset.at = i;
+            button.append(d.t.toFixed(3), icon(d.out ? 'hidden' : 'shown'));
+            button.setAttribute('aria-pressed', !d.out);
+            button.setAttribute('aria-label', `${d.t.toFixed(3)} s, ${d.out ? 'hidden' : 'counted'}`);
             button.className = d.out ? 'out' : '';
             return button;
         }).reverse());
@@ -152,26 +175,83 @@
         if (e.detail) toggle.blur(); // or the space bar would press it again
     });
     panel.addEventListener('click', e => {
-        const one = e.target.closest('[data-i]'), mark = e.target.closest('[data-mark]'), bin = e.target.closest('[data-bins]');
-        if (one) {
-            const d = data[one.dataset.i];
-            d.out = !d.out;
+        const i = resultAt(e), svg = e.target.closest('svg'), mark = e.target.closest('[data-mark]'), bin = e.target.closest('[data-bins]'), when = e.target.closest('[data-when]');
+        if (i !== undefined) {
+            data[i].out = !data[i].out;
             save();
+            if (!e.detail) panel.querySelector(`[data-i="${i}"]`).focus(); // still there, with the keyboard
         } else if (mark) {
             shown[mark.dataset.mark] = !shown[mark.dataset.mark];
             draw();
         } else if (bin && data.length) {
             bins = Math.min(50, Math.max(1, +$('bins').textContent + +bin.dataset.bins));
             draw();
+        } else if (when) {
+            takeTimeOn(when.dataset.when);
+            draw();
         }
         if (e.detail) document.activeElement?.blur();
+        name(e, i, svg);
     });
+    $('show-all').addEventListener('click', () => {
+        for (const d of data) d.out = false;
+        save();
+    });
+
+    // The result under the pointer: its button in the list, or the closest point of a plot
+    function resultAt(e) {
+        const button = e.target.closest('[data-i]');
+        if (button) return +button.dataset.i;
+        const svg = e.target.closest('svg'), list = places.get(svg);
+        if (!list) return;
+        const { left, top } = svg.getBoundingClientRect();
+        let closest = 14, found;
+        for (const { i, x, y } of list) {
+            const distance = Math.hypot(e.clientX - left - x, e.clientY - top - y);
+            if (distance < closest) [closest, found] = [distance, i];
+        }
+        return found;
+    }
+
+    /* ---- What has no words says its name under the pointer, or the finger ---- */
+
+    const tip = $('tip');
+    let away = 0;
+
+    // After a press the result is drawn again: what was pressed is not in the page any more
+    function name(e, i = resultAt(e), svg = e.target.closest('svg')) {
+        const named = e.target.closest('[data-name]');
+        for (const one of panel.querySelectorAll('.hot')) one.classList.remove('hot');
+        tip.hidden = i === undefined && !named;
+        if (tip.hidden) return;
+
+        // A result is the same one in the plots and in the list
+        if (i !== undefined) for (const one of panel.querySelectorAll(`[data-at="${i}"]`)) one.classList.add('hot');
+        tip.textContent = i === undefined ? named.dataset.name : `${i + 1}: ${seconds(data[i].t)}${data[i].out ? ', hidden' : ''}`;
+
+        const box = svg?.id ? { left: e.clientX, width: 0, top: e.clientY - 8 } : (i === undefined ? named : $('list').querySelector(`[data-i="${i}"]`)).getBoundingClientRect();
+        const width = tip.offsetWidth;
+        tip.style.left = Math.max(6, Math.min(innerWidth - width - 6, box.left + box.width / 2 - width / 2)) + 'px';
+        tip.style.top = Math.max(6, box.top - tip.offsetHeight - 4) + 'px';
+
+        clearTimeout(away);
+        if (e.pointerType === 'touch') away = setTimeout(noName, 1500);
+    }
+
+    function noName() {
+        tip.hidden = true;
+        for (const one of panel.querySelectorAll('.hot')) one.classList.remove('hot');
+    }
+
+    panel.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') name(e); });
+    panel.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') noName(); });
+    panel.addEventListener('scroll', noName);
     addEventListener('resize', draw);
 
     $('download').addEventListener('click', () => {
-        const rows = data.map((d, i) => [i + 1, d.t.toFixed(3), new Date(d.at).toISOString(), d.out ? 'no' : 'yes'].join(','));
+        const rows = data.map((d, i) => [i + 1, d.t.toFixed(3), new Date(d.at).toISOString(), d.on || 'press', d.out ? 'no' : 'yes'].join(','));
         const link = document.createElement('a');
-        link.href = URL.createObjectURL(new Blob([['n,time_s,date,counted', ...rows].join('\n') + '\n'], { type: 'text/csv' }));
+        link.href = URL.createObjectURL(new Blob([['n,time_s,date,taken_on,counted', ...rows].join('\n') + '\n'], { type: 'text/csv' }));
         link.download = 'reaction-times.csv';
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
@@ -181,9 +261,16 @@
     let sure = 0;
     $('clear').addEventListener('click', () => {
         clearTimeout(sure);
-        const button = $('clear'), asked = button.textContent !== 'clear';
-        button.textContent = asked ? 'clear' : 'sure?';
-        if (!asked) { sure = setTimeout(() => { button.textContent = 'clear'; }, 3000); return; }
+        const button = $('clear'), asked = button.classList.contains('sure');
+        button.classList.toggle('sure', !asked);
+        button.dataset.name = asked ? 'delete them all' : 'press again to delete them all';
+        if (!asked) {
+            sure = setTimeout(() => {
+                button.classList.remove('sure');
+                button.dataset.name = 'delete them all';
+            }, 3000);
+            return;
+        }
         data = [];
         bins = 0;
         save();
@@ -191,7 +278,7 @@
 
     // Called by the test (reaction-time-controller.js)
     window.saveResult = milliseconds => {
-        data.push({ t: milliseconds / 1000, at: Date.now() });
+        data.push({ t: milliseconds / 1000, at: Date.now(), on: takesTimeOn() });
         save();
     };
 }
