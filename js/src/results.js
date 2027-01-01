@@ -7,6 +7,7 @@
     let data = []; // { t: seconds, at: when, on: 'press' or 'release', out: hidden, it does not count }
     let bins = 0;  // 0: as many as the square root of the results
     const shown = { average: true, median: true, semi: false, sd: true };
+    const LEVEL = 40; // where the line of numbers is, in its picture: the results have room above it
     const places = new Map(); // where the results are in each plot: { i, x, y }
 
     try { data = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { /* nothing saved */ }
@@ -102,17 +103,37 @@
         for (const n of ticks(0, top, Math.min(3, top)).list) if (n && Number.isInteger(n)) svg.append(el('text', { x: box.left - 6, y: y(n) + 4, 'text-anchor': 'end' }, n));
 
         // The line
-        const level = 14, across = ticks(from, to, w / 70);
+        const level = LEVEL, across = ticks(from, to, w / 70);
         marks(line, { ...s, n: 1 }, x, { top: 0, bottom: level }, true)();
+        const spots = data.map((d, i) => ({ i, x: Math.min(box.right, Math.max(box.left, x(d.t))), beyond: x(d.t) > box.right ? 1 : x(d.t) < box.left ? -1 : 0 }));
         line.append(el('path', { class: 'axis', d: `M${box.left} ${level}H${box.right}` + across.list.map(t => `M${x(t)} ${level}v9`).join('') }));
-        for (const t of across.list) line.append(el('text', { x: x(t), y: level + 21, 'text-anchor': 'middle' }, t.toFixed(across.digits)));
-        points(line, data.map((d, i) => ({ i, x: Math.min(box.right, Math.max(box.left, x(d.t))), y: level, beyond: x(d.t) > box.right ? 1 : x(d.t) < box.left ? -1 : 0 })));
+        for (const t of across.list) line.append(el('text', { x: Math.min(w - 15, x(t)), y: level + 21, 'text-anchor': 'middle' }, t.toFixed(across.digits)));
+        points(line, apart(spots, level));
     }
+
+    // Results with almost the same time go one over the other. The height is always the same:
+    // the more they are, the closer they get
+    function apart(spots, level) {
+        const columns = [];
+        for (const spot of [...spots].sort((a, b) => a.x - b.x)) {
+            const last = columns[columns.length - 1];
+            if (last && spot.x - last[0].x < 2 * radius()) last.push(spot);
+            else columns.push([spot]);
+        }
+        const most = Math.max(...columns.map(column => column.length));
+        const gap = Math.min(2 * radius() + 0.5, (level - radius() - 1) / Math.max(1, most - 1));
+        for (const column of columns) {
+            column.sort((a, b) => a.i - b.i).forEach((spot, k) => { spot.y = level - k * gap; });
+        }
+        return spots;
+    }
+
+    const radius = () => data.length > 60 ? 2.5 : 4;
 
     // The hidden ones are empty. One beyond the end of the line is an arrow
     function points(svg, list) {
         places.set(svg, list);
-        const r = data.length > 60 ? 2.5 : 4;
+        const r = radius();
         for (const { i, x, y, beyond } of [...list].sort((a, b) => !!data[b.i].out - !!data[a.i].out)) {
             const attributes = { class: data[i].out ? 'point out' : 'point', 'data-at': i };
             svg.append(beyond ? el('path', { ...attributes, d: `M${x - 3 * beyond} ${y - 4.5}L${x + 4 * beyond} ${y}L${x - 3 * beyond} ${y + 4.5}Z` }) : el('circle', { ...attributes, cx: x, cy: y, r }));

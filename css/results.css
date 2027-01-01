@@ -16,6 +16,17 @@
     color: var(--average);
 }
 
+/* On a phone it is over the page, and red would disappear when the page is red */
+@media (max-width: 760px) {
+    :root[data-test="red"] #view-buttons {
+        color: #000000;
+    }
+
+    :root[data-test="red"] #results-toggle {
+        color: #000000;
+    }
+}
+
 #results {
     position: fixed;
     z-index: 1;
@@ -190,7 +201,7 @@
 }
 
 #results svg#line {
-    height: 40px;
+    height: 66px;
 }
 
 #results svg#graph {

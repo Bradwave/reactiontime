@@ -64,6 +64,7 @@ function toggleReactionTest() {
 
             pageContainer.style.transition = "all .05s";
             pageContainer.style.backgroundColor = "var(--background)";
+            delete document.documentElement.dataset.test;
 
             reactionTimeText.innerHTML = "reaction time: " + reactionTime / 1000 + " s";
             testRunning = false;
@@ -85,6 +86,7 @@ function toggleReactionTest() {
 
             pageContainer.style.transition = "all 0s";
             pageContainer.style.backgroundColor = "#d82000";
+            document.documentElement.dataset.test = "red";
         }, baseWaitTime + Math.random() * baseWaitTime);
 
         resultBackground.style.opacity = 0;
