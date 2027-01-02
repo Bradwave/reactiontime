@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="css/family.css">
 
     <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,300,0,0" />
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,300,0,0&icon_names=desktop_windows,directions_run,format_color_fill,mouse,space_bar" />
     <link rel="stylesheet" href="css/theme.css">
     <link rel="stylesheet" href="css/results.css">
     <script src="js/src/theme.js"></script>
@@ -35,7 +35,7 @@
         <div id="text-container">
             <nobr id="instructions">
                 <span>
-                    Press
+                    <span id="press-or-release">Press</span>
                     <span class="material-symbols-outlined label">
                         space_bar
                     </span>
@@ -69,28 +69,64 @@
 
     </div>
 
+    <svg hidden>
+        <symbol id="i-press" viewBox="0 0 24 24"><path d="M12 3V14M7.5 9.5L12 14L16.5 9.5M4 20H20"/></symbol>
+        <symbol id="i-release" viewBox="0 0 24 24"><path d="M12 14V3M7.5 7.5L12 3L16.5 7.5M4 20H20"/></symbol>
+        <symbol id="i-average" viewBox="0 0 24 24"><path d="M6 10L18 21M18 10L6 21M5 4H19"/></symbol>
+        <symbol id="i-median" viewBox="0 0 24 24"><path d="M12 3V6M12 10.5V13.5M12 18V21M3 12H3.01M7.5 12H7.51M16.5 12H16.51M21 12H21.01"/></symbol>
+        <symbol id="i-sd" viewBox="0 0 24 24"><path d="M2 20C8 20 8 4 12 4S16 20 22 20"/></symbol>
+        <symbol id="i-semi" viewBox="0 0 24 24"><path d="M3 5V19M21 5V19M12 12H20.5M17 8.5L20.5 12L17 15.5M11.9 12H12"/></symbol>
+        <symbol id="i-error" viewBox="0 0 24 24"><path d="M12 3V14M6.5 8.5H17.5M6.5 20H17.5"/></symbol>
+        <symbol id="i-count" viewBox="0 0 24 24"><path d="M9 3L7 21M17 3L15 21M4 9H21M3 15H20"/></symbol>
+        <symbol id="i-fast" viewBox="0 0 24 24"><path d="M13 2L5 13.5H11L10 22L19 10H12.5Z"/></symbol>
+        <symbol id="i-slow" viewBox="0 0 24 24"><path d="M6 3H18M6 21H18M7.5 3C7.5 9 16.5 15 16.5 21M16.5 3C16.5 9 7.5 15 7.5 21"/></symbol>
+        <symbol id="i-fewer" viewBox="0 0 24 24"><path d="M5 12H19"/></symbol>
+        <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12H19M12 5V19"/></symbol>
+        <symbol id="i-bins" viewBox="0 0 24 24"><path d="M4 20V12M9.3 20V5M14.6 20V9M20 20V15"/></symbol>
+        <symbol id="i-shown" viewBox="0 0 24 24"><path d="M2 12C5 7 8.5 5 12 5S19 7 22 12C19 17 15.5 19 12 19S5 17 2 12ZM12 9A3 3 0 1 0 12 15A3 3 0 1 0 12 9"/></symbol>
+        <symbol id="i-hidden" viewBox="0 0 24 24"><path d="M4 4L20 20M9.5 5.4C10.3 5.1 11.1 5 12 5C15.5 5 19 7 22 12C21.2 13.4 20.3 14.5 19.4 15.4M15.8 17.9C14.6 18.6 13.3 19 12 19C8.5 19 5 17 2 12C3.3 9.8 4.7 8.2 6.2 7.1"/></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3V15M7.5 10.5L12 15L16.5 10.5M4 20H20"/></symbol>
+        <symbol id="i-clear" viewBox="0 0 24 24"><path d="M4 6H20M9 6V3.5H15V6M6 6L7 21H17L18 6M10 10V17M14 10V17"/></symbol>
+    </svg>
+
     <section id="results" aria-label="Results" hidden>
-        <div id="numbers">
-            <span>results</span><output id="count">0</output>
-            <button type="button" data-mark="average"><i class="key average"></i>average</button><output id="n-average"></output>
-            <button type="button" data-mark="median"><i class="key median"></i>median</button><output id="n-median"></output>
-            <button type="button" data-mark="semi"><i class="key semi"></i>semi-dispersion</button><output id="n-semi"></output>
-            <button type="button" data-mark="sd"><i class="key sd"></i>standard deviation</button><output id="n-sd"></output>
-            <span title="SD divided by the square root of the number of results">standard error</span><output id="n-error"></output>
-            <span>fastest</span><output id="n-min"></output>
-            <span>slowest</span><output id="n-max"></output>
+        <div class="choice" role="group" aria-label="The time is taken on">
+            <button type="button" data-when="press" data-name="take the time when it goes down"><svg class="ic" aria-hidden="true"><use href="#i-press"/></svg> press</button>
+            <button type="button" data-when="release" data-name="take the time when it is let go"><svg class="ic" aria-hidden="true"><use href="#i-release"/></svg> release</button>
         </div>
-        <h2>histogram <span><button type="button" data-bins="-1" aria-label="Fewer bins">−</button><span id="bins"></span> bins<button type="button" data-bins="1" aria-label="More bins">+</button></span></h2>
-        <svg id="histogram" role="img" aria-label="Histogram of the results"></svg>
-        <h2>one after the other</h2>
-        <svg id="graph" role="img" aria-label="The results in the order they came"></svg>
-        <h2>press one to leave it out</h2>
-        <div id="list"></div>
-        <div id="results-end">
-            <button type="button" id="download">download csv</button>
-            <button type="button" id="clear">clear</button>
+        <div class="card" id="numbers">
+            <button type="button" data-mark="average" data-name="average" aria-label="average"><svg class="ic" aria-hidden="true"><use href="#i-average"/></svg><output id="n-average"></output></button>
+            <button type="button" data-mark="median" data-name="median" aria-label="median"><svg class="ic" aria-hidden="true"><use href="#i-median"/></svg><output id="n-median"></output></button>
+            <button type="button" data-mark="sd" data-name="standard deviation" aria-label="standard deviation"><svg class="ic" aria-hidden="true"><use href="#i-sd"/></svg><output id="n-sd"></output></button>
+            <button type="button" data-mark="semi" data-name="semi-dispersion" aria-label="semi-dispersion"><svg class="ic" aria-hidden="true"><use href="#i-semi"/></svg><output id="n-semi"></output></button>
+            <div data-name="standard error" role="group" aria-label="standard error"><svg class="ic" aria-hidden="true"><use href="#i-error"/></svg><output id="n-error"></output></div>
+            <div data-name="results" role="group" aria-label="results"><svg class="ic" aria-hidden="true"><use href="#i-count"/></svg><output id="n-count"></output></div>
+            <div data-name="fastest" role="group" aria-label="fastest"><svg class="ic" aria-hidden="true"><use href="#i-fast"/></svg><output id="n-fast"></output></div>
+            <div data-name="slowest" role="group" aria-label="slowest"><svg class="ic" aria-hidden="true"><use href="#i-slow"/></svg><output id="n-slow"></output></div>
+        </div>
+        <div class="card">
+            <div class="tools">
+                <svg class="ic" aria-hidden="true"><use href="#i-bins"/></svg>
+                <button type="button" data-bins="-1" data-name="fewer bars" aria-label="Fewer bars"><svg class="ic" aria-hidden="true"><use href="#i-fewer"/></svg></button>
+                <output id="bins" aria-label="Bars"></output>
+                <button type="button" data-bins="1" data-name="more bars" aria-label="More bars"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+            </div>
+            <svg id="histogram" role="img" aria-label="Histogram of the results"></svg>
+            <svg id="line" role="img" aria-label="The results on a line of numbers"></svg>
+        </div>
+        <div class="card">
+            <svg id="graph" role="img" aria-label="The results in the order they came"></svg>
+        </div>
+        <div class="card">
+            <div class="tools">
+                <button type="button" id="show-all" data-name="show them all again"><svg class="ic" aria-hidden="true"><use href="#i-hidden"/></svg> <span id="hidden-count"></span></button>
+                <button type="button" id="download" data-name="download as csv" aria-label="Download as csv"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></button>
+                <button type="button" id="clear" data-name="delete them all" aria-label="Delete them all"><svg class="ic" aria-hidden="true"><use href="#i-clear"/></svg></button>
+            </div>
+            <div id="list"></div>
         </div>
     </section>
+    <div id="tip" hidden></div>
 
     <script src="js/src/results.js"></script>
     <script src="js/src/reaction-time-controller.js"></script>

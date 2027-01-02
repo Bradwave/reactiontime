@@ -12,8 +12,13 @@
     --secondary: #e2e2e2;
 }
 
+body {
+    transition: none;
+}
+
 #result-background {
     background-color: var(--background);
+    transition: opacity .2s ease-in-out;
 }
 
 #view-buttons {
