@@ -46,27 +46,47 @@ document.onpointerup = (e) => {
 
 document.onpointercancel = () => { isPressed = false; }
 
+const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+
+function updateThemeColor() {
+    if (!themeColorMeta) return;
+    themeColorMeta.content = document.documentElement.dataset.theme === "dark" ? "#0c0c0c" : "#ffffff";
+}
+
+updateThemeColor();
+window.addEventListener("themechange", updateThemeColor);
+
 // The buttons have their own use of the space bar
+let spacePressed = false;
 const isSpace = (e) => e.code === "Space" && !e.target.closest("button");
 
 document.onkeydown = (e) => {
-    if (!e.repeat && !isOnRelease && isSpace(e)) toggleReactionTest();
+    if (e.repeat || !isSpace(e)) return;
+    spacePressed = true;
+    if (!isOnRelease) toggleReactionTest();
 }
 
 document.onkeyup = (e) => {
-    if (isOnRelease && isSpace(e)) toggleReactionTest();
+    if (e.code !== "Space") return;
+    if (spacePressed && isOnRelease) toggleReactionTest();
+    spacePressed = false;
 }
+
+window.addEventListener("blur", () => {
+    isPressed = false;
+    spacePressed = false;
+});
 
 function toggleReactionTest() {
     if (testRunning) {
         if (startTime != null) {
-            reactionTime = Date.now() - startTime;
+            reactionTime = performance.now() - startTime;
 
             pageContainer.style.transition = "all .05s";
             pageContainer.style.backgroundColor = "var(--background)";
             delete document.documentElement.dataset.test;
 
-            reactionTimeText.innerHTML = "reaction time: " + reactionTime / 1000 + " s";
+            reactionTimeText.innerHTML = "reaction time: " + (reactionTime / 1000).toFixed(3) + " s";
             testRunning = false;
             saveResult(reactionTime);
         } else {
@@ -82,7 +102,7 @@ function toggleReactionTest() {
     } else {
         clearTimeout(randomWaitTimeout);
         randomWaitTimeout = setTimeout(() => {
-            startTime = Date.now();
+            startTime = performance.now();
 
             pageContainer.style.transition = "all 0s";
             pageContainer.style.backgroundColor = "#d82000";

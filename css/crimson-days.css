@@ -20,11 +20,6 @@
 
 /* -- Fonts -- */
 
-/* Robot Mono and STIX Two Text from Google Font */
-
-@import url('https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap');
-/**/
-
 /* -- Touch behaviour (and disable highlight rectangle on mobile) -- */
 
 * {
